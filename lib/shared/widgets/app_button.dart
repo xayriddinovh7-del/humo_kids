@@ -8,12 +8,14 @@ class AppButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.enabled = true,
+    this.isLoading = false,
     this.trailing,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool enabled;
+  final bool isLoading;
   final Widget? trailing;
 
   @override
@@ -22,7 +24,7 @@ class AppButton extends StatelessWidget {
       width: double.infinity,
       height: 56,
       child: ElevatedButton(
-        onPressed: enabled && onPressed != null
+        onPressed: enabled && !isLoading && onPressed != null
             ? () {
                 HapticFeedback.lightImpact();
                 onPressed!();
@@ -36,23 +38,32 @@ class AppButton extends StatelessWidget {
           ),
           elevation: 0,
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
+        child: isLoading
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: 8),
+                    trailing!,
+                  ],
+                ],
               ),
-            ),
-            if (trailing != null) ...[
-              const SizedBox(width: 8),
-              trailing!,
-            ],
-          ],
-        ),
       ),
     );
   }

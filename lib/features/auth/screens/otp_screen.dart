@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:humo_kids/core/api/api.dart';
 import 'package:humo_kids/core/constants/app_colors.dart';
 import 'package:humo_kids/shared/widgets/app_button.dart';
 import 'package:humo_kids/shared/widgets/num_pad.dart';
+import 'package:humo_kids/features/home/screens/main_shell_screen.dart';
 import 'package:humo_kids/features/security/screens/create_pin_screen.dart';
 
 class OtpScreen extends StatefulWidget {
@@ -21,6 +23,7 @@ class _OtpScreenState extends State<OtpScreen> {
   final List<String> _digits = [];
   int _secondsLeft = _timerSeconds;
   Timer? _timer;
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -62,12 +65,56 @@ class _OtpScreenState extends State<OtpScreen> {
     setState(() => _digits.removeLast());
   }
 
-  void _onVerify() {
-    if (_digits.length < _otpLength) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const CreatePinScreen()),
-    );
+  Future<void> _onVerify() async {
+    if (_digits.length < _otpLength || _isLoading) return;
+    final code = _digits.join();
+    setState(() => _isLoading = true);
+
+    try {
+      final tokenModel = await AuthService().verifyOtp(
+        phone: widget.phone,
+        code: code,
+      );
+      if (!mounted) return;
+      if (tokenModel.user?.hasPin == true) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const MainShellScreen()),
+          (route) => false,
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const CreatePinScreen()),
+        );
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: Colors.red.shade700,
+          action: SnackBarAction(
+            label: "Sinovda o'tish",
+            textColor: Colors.white,
+            onPressed: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const CreatePinScreen()),
+              );
+            },
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const CreatePinScreen()),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   String get _maskedPhone {

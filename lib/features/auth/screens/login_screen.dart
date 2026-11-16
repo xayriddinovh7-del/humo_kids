@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:humo_kids/core/api/api.dart';
 import 'package:humo_kids/core/constants/app_colors.dart';
 import 'package:humo_kids/shared/widgets/app_button.dart';
+import 'package:humo_kids/shared/widgets/backend_config_dialog.dart';
 import 'package:humo_kids/shared/widgets/humo_logo.dart';
 import 'package:humo_kids/features/auth/screens/otp_screen.dart';
 
@@ -15,6 +17,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _phoneController =
       TextEditingController(text: '+998 ');
+  bool _isLoading = false;
 
   bool get _isValid {
     final digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
@@ -27,13 +30,45 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _onContinue() {
-    if (!_isValid) return;
+  Future<void> _onContinue() async {
+    if (!_isValid || _isLoading) return;
     final phone = _phoneController.text.trim();
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => OtpScreen(phone: phone)),
-    );
+    setState(() => _isLoading = true);
+
+    try {
+      await AuthService().sendOtp(phone);
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => OtpScreen(phone: phone)),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: Colors.red.shade700,
+          action: SnackBarAction(
+            label: "Sinovda o'tish",
+            textColor: Colors.white,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => OtpScreen(phone: phone)),
+              );
+            },
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => OtpScreen(phone: phone)),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -50,6 +85,14 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         leading: const BackButton(color: AppColors.darkText),
+        actions: [
+          IconButton(
+            tooltip: "Python backend sozlamalari",
+            icon: const Icon(Icons.settings_ethernet_rounded,
+                color: AppColors.primary),
+            onPressed: () => BackendConfigDialog.show(context),
+          ),
+        ],
         elevation: 0,
         backgroundColor: AppColors.background,
         centerTitle: false,
@@ -177,6 +220,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   AppButton(
                     label: 'Davom etish',
                     enabled: _isValid,
+                    isLoading: _isLoading,
                     onPressed: _onContinue,
                   ),
                   const SizedBox(height: 16),

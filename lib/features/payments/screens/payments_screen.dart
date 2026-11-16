@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:humo_kids/core/api/api.dart';
 import 'package:humo_kids/core/constants/app_colors.dart';
 import 'package:humo_kids/features/payments/screens/my_cards_screen.dart';
 import 'package:humo_kids/features/payments/screens/payment_error_screen.dart';
@@ -14,8 +15,30 @@ class PaymentsScreen extends StatefulWidget {
 
 class _PaymentsScreenState extends State<PaymentsScreen> {
   int _selectedChild = 0; // 0: Amirbek, 1: Yasmina
+  List<InvoiceModel> _backendInvoices = [];
+  bool _isLoadingInvoices = false;
 
   bool get _isAmirbek => _selectedChild == 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchInvoices();
+  }
+
+  Future<void> _fetchInvoices() async {
+    setState(() => _isLoadingInvoices = true);
+    try {
+      final invoices = await PaymentService().getInvoices();
+      if (mounted && invoices.isNotEmpty) {
+        setState(() => _backendInvoices = invoices);
+      }
+    } catch (_) {
+      // Backend mavjud bo'lmasa demo ma'lumotlar bilan ishlaydi
+    } finally {
+      if (mounted) setState(() => _isLoadingInvoices = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,23 +46,55 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Title
-                const Text(
-                  "To'lovlar",
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.darkText,
-                    letterSpacing: -0.3,
+          child: RefreshIndicator(
+            onRefresh: _fetchInvoices,
+            color: AppColors.primary,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_isLoadingInvoices)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: LinearProgressIndicator(minHeight: 2),
+                    ),
+                  // Title
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        "To'lovlar",
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.darkText,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      if (_backendInvoices.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            "${_backendInvoices.length} ta invoys",
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
                 // Child Selector Toggle
                 Container(
@@ -600,7 +655,8 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 }
 

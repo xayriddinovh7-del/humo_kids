@@ -8,6 +8,7 @@ class TokenStorage {
   static const String _keyUserName = 'auth_user_name';
   static const String _keyUserPhone = 'auth_user_phone';
   static const String _keyHasPin = 'auth_has_pin';
+  static const String _keyBaseUrl = 'api_base_url';
 
   static SharedPreferences? _prefs;
 
@@ -75,6 +76,17 @@ class TokenStorage {
   static Future<bool> hasPinCode() async {
     final prefs = await _getPrefs();
     return prefs.getBool(_keyHasPin) ?? false;
+  }
+
+  // ─── API Base URL ───
+  static Future<void> saveBaseUrl(String url) async {
+    final prefs = await _getPrefs();
+    await prefs.setString(_keyBaseUrl, url);
+  }
+
+  static Future<String?> getBaseUrl() async {
+    final prefs = await _getPrefs();
+    return prefs.getString(_keyBaseUrl);
   }
 
   // ─── Chiqish (Logout) / Tozalash ───

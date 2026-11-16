@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:humo_kids/core/api/token_storage.dart';
+import 'package:humo_kids/core/api/api.dart';
 import 'package:humo_kids/core/constants/app_colors.dart';
+import 'package:humo_kids/shared/widgets/backend_config_dialog.dart';
 import 'package:humo_kids/shared/widgets/humo_logo.dart';
 import 'package:humo_kids/features/home/screens/daily_report_screen.dart';
 import 'package:humo_kids/features/home/screens/food_details_screen.dart';
@@ -20,6 +21,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedChildIndex = 0; // 0: Amirbek, 1: Yasmina
   String _userName = '';
+  List<ChildModel> _backendChildren = [];
+  bool _isLoadingBackend = false;
 
   bool get _isAmirbek => _selectedChildIndex == 0;
 
@@ -27,12 +30,27 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _loadUserName();
+    _fetchBackendData();
   }
 
   Future<void> _loadUserName() async {
     final name = await TokenStorage.getUserName();
     if (mounted && name != null && name.isNotEmpty) {
       setState(() => _userName = name.split(' ').first);
+    }
+  }
+
+  Future<void> _fetchBackendData() async {
+    setState(() => _isLoadingBackend = true);
+    try {
+      final children = await ChildrenService().getChildren();
+      if (mounted && children.isNotEmpty) {
+        setState(() => _backendChildren = children);
+      }
+    } catch (_) {
+      // Backend mavjud bo'lmasa demo ma'lumotlar bilan muammosiz ishlaydi
+    } finally {
+      if (mounted) setState(() => _isLoadingBackend = false);
     }
   }
 
@@ -76,8 +94,13 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
+            child: RefreshIndicator(
+            onRefresh: _fetchBackendData,
+            color: AppColors.primary,
             child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,57 +110,96 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const HumoLogo(iconSize: 22, fontSize: 18),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const NotificationsScreen(),
-                            ),
-                          );
-                        },
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.03),
-                                blurRadius: 4,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              const Icon(
-                                Icons.notifications_none_rounded,
-                                color: AppColors.darkText,
-                                size: 22,
-                              ),
-                              Positioned(
-                                top: 8,
-                                right: 8,
-                                child: Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
-                                    color: Colors.red,
-                                    shape: BoxShape.circle,
+                      Row(
+                        children: [
+                          GestureDetector(
+                            onTap: () => BackendConfigDialog.show(context),
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                border:
+                                    Border.all(color: const Color(0xFFE2E8F0)),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color:
+                                        Colors.black.withValues(alpha: 0.03),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 2),
                                   ),
-                                ),
+                                ],
                               ),
-                            ],
+                              child: const Icon(
+                                Icons.dns_outlined,
+                                color: AppColors.primary,
+                                size: 20,
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const NotificationsScreen(),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                border:
+                                    Border.all(color: const Color(0xFFE2E8F0)),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color:
+                                        Colors.black.withValues(alpha: 0.03),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.notifications_none_rounded,
+                                    color: AppColors.darkText,
+                                    size: 20,
+                                  ),
+                                  Positioned(
+                                    top: 7,
+                                    right: 7,
+                                    child: Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: const BoxDecoration(
+                                        color: Colors.red,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  if (_isLoadingBackend)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6, bottom: 6),
+                      child: LinearProgressIndicator(minHeight: 2),
+                    ),
+                  const SizedBox(height: 12),
 
                   // Greeting & Date
                   Text(
@@ -172,7 +234,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Expanded(
                           child: _ChildTab(
-                            name: 'Amirbek',
+                            name: _backendChildren.isNotEmpty
+                                ? _backendChildren[0].name
+                                : 'Amirbek',
                             isSelected: _isAmirbek,
                             onTap: () {
                               if (!_isAmirbek) {
@@ -184,7 +248,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         Expanded(
                           child: _ChildTab(
-                            name: 'Yasmina',
+                            name: _backendChildren.length > 1
+                                ? _backendChildren[1].name
+                                : 'Yasmina',
                             isSelected: !_isAmirbek,
                             onTap: () {
                               if (_isAmirbek) {
@@ -567,7 +633,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 }
 

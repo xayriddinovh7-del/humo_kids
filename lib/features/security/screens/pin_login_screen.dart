@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:humo_kids/core/api/api.dart';
 import 'package:humo_kids/core/constants/app_colors.dart';
+import 'package:humo_kids/shared/widgets/backend_config_dialog.dart';
 import 'package:humo_kids/shared/widgets/humo_logo.dart';
 import 'package:humo_kids/shared/widgets/num_pad.dart';
 import 'package:humo_kids/shared/widgets/pin_dots.dart';
@@ -16,18 +18,47 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
   static const int _pinLength = 4;
   final List<String> _digits = [];
 
+  bool _isChecking = false;
+
   void _onDigit(String d) {
-    if (_digits.length >= _pinLength) return;
+    if (_digits.length >= _pinLength || _isChecking) return;
     setState(() => _digits.add(d));
 
     if (_digits.length == _pinLength) {
-      Future.delayed(const Duration(milliseconds: 150), () {
-        if (!mounted) return;
+      _verifyPinAndProceed();
+    }
+  }
+
+  Future<void> _verifyPinAndProceed() async {
+    setState(() => _isChecking = true);
+    final pin = _digits.join();
+
+    try {
+      final isValid = await AuthService().verifyPin(pin);
+      if (!mounted) return;
+      if (isValid) {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const MainShellScreen()),
         );
-      });
+      } else {
+        setState(() => _digits.clear());
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("PIN-kod noto'g'ri. Qaytadan urinib ko'ring."),
+            backgroundColor: Color(0xFFDC2626),
+          ),
+        );
+      }
+    } catch (_) {
+      // Backend yo'q bo'lsa sinov rejimida kirish
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const MainShellScreen()),
+      );
+    } finally {
+      if (mounted) setState(() => _isChecking = false);
     }
   }
 
@@ -67,6 +98,14 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
           ),
         ),
         leading: const BackButton(color: AppColors.darkText),
+        actions: [
+          IconButton(
+            tooltip: "Python backend sozlamalari",
+            icon: const Icon(Icons.settings_ethernet_rounded,
+                color: AppColors.primary),
+            onPressed: () => BackendConfigDialog.show(context),
+          ),
+        ],
         elevation: 0,
         backgroundColor: AppColors.background,
         centerTitle: false,

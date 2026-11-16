@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:humo_kids/core/api/token_storage.dart';
+import 'package:humo_kids/core/api/api.dart';
 import 'package:humo_kids/core/constants/app_colors.dart';
+import 'package:humo_kids/shared/widgets/backend_config_dialog.dart';
 import 'package:humo_kids/features/home/screens/activities_schedule_screen.dart';
 import 'package:humo_kids/features/home/screens/daily_report_screen.dart';
 import 'package:humo_kids/features/home/screens/food_details_screen.dart';
@@ -1037,6 +1038,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 8),
 
+                      // Python backend sozlamalari
+                      _SettingsTile(
+                        icon: Icons.dns_rounded,
+                        iconBg: const Color(0xFFF3E8FF),
+                        iconColor: const Color(0xFF7C3AED),
+                        title: "Python backend manzili",
+                        subtitle: ApiConfig.baseUrl,
+                        trailing: const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.grayText,
+                        ),
+                        onTap: () async {
+                          await BackendConfigDialog.show(context);
+                          if (mounted) setState(() {});
+                        },
+                      ),
+                      const SizedBox(height: 8),
+
                       // Qo'llab-quvvatlash
                       _SettingsTile(
                         icon: Icons.headset_mic_outlined,
@@ -1146,16 +1165,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: ElevatedButton(
-                                        onPressed: () {
+                                        onPressed: () async {
                                           Navigator.pop(ctx);
-                                          Navigator.pushAndRemoveUntil(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  const WelcomeScreen(),
-                                            ),
-                                            (route) => false,
-                                          );
+                                          await AuthService().logout();
+                                          if (context.mounted) {
+                                            Navigator.pushAndRemoveUntil(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    const WelcomeScreen(),
+                                              ),
+                                              (route) => false,
+                                            );
+                                          }
                                         },
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.red,

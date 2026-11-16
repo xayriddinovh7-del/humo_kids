@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:humo_kids/core/api/api_client.dart';
+import 'package:humo_kids/core/api/token_storage.dart';
 
 /// Python backend bilan ulanish uchun barcha konfiguratsiyalar
 class ApiConfig {
@@ -34,10 +36,20 @@ class ApiConfig {
   static String get baseUrl =>
       _customBaseUrl.isNotEmpty ? _customBaseUrl : defaultBaseUrl;
 
+  /// Saqlangan URL manzilini yuklash
+  static Future<void> init() async {
+    final saved = await TokenStorage.getBaseUrl();
+    if (saved != null && saved.isNotEmpty) {
+      _customBaseUrl = saved;
+    }
+  }
+
   /// Real telefon bilan sinovdan o'tkazishda kompyuter IP manzilini o'rnatish uchun:
   /// Masalan: `ApiConfig.setBaseUrl('http://192.168.1.5:8000/api/v1');`
-  static void setBaseUrl(String url) {
+  static Future<void> setBaseUrl(String url) async {
     _customBaseUrl = url;
+    await TokenStorage.saveBaseUrl(url);
+    ApiClient.instance.updateBaseUrl(baseUrl);
   }
 
   /// Timeout vaqt chegaralari (millisekundda)

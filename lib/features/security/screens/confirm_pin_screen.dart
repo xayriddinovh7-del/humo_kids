@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:humo_kids/core/api/api.dart';
 import 'package:humo_kids/core/constants/app_colors.dart';
 import 'package:humo_kids/shared/widgets/app_button.dart';
 import 'package:humo_kids/shared/widgets/humo_logo.dart';
@@ -46,10 +47,17 @@ class _ConfirmPinScreenState extends State<ConfirmPinScreen> {
     Navigator.pop(context);
   }
 
-  void _onSave() {
+  Future<void> _onSave() async {
     if (_digits.length < _pinLength) return;
     final entered = _digits.join();
     if (entered == widget.pin) {
+      try {
+        await AuthService().setPin(entered);
+      } catch (_) {
+        // Lokal saqlash
+        await TokenStorage.saveUserData(hasPin: true);
+      }
+      if (!mounted) return;
       showDialog(
         context: context,
         barrierDismissible: false,
