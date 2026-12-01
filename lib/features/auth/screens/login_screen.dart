@@ -21,7 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool get _isValid {
     final digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
-    return digits.length >= 12; // 998 + 9 digits
+    return digits.length == 12; // 998 + 9 digits
   }
 
   @override
@@ -160,9 +160,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: AppColors.darkText,
                         ),
                         inputFormatters: [
-                          FilteringTextInputFormatter.allow(
-                              RegExp(r'[\d\s\+]')),
-                          LengthLimitingTextInputFormatter(17),
+                          _UzPhoneInputFormatter(),
                         ],
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
@@ -316,6 +314,38 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// +998 va aniq 9 xonali raqam formatlovchi (harf va ortiqcha son kiritilmaydi)
+class _UzPhoneInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    String digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+
+    if (digits.startsWith('998')) {
+      digits = digits.substring(3);
+    }
+    if (digits.length > 9) {
+      digits = digits.substring(0, 9);
+    }
+
+    final buffer = StringBuffer('+998 ');
+    for (int i = 0; i < digits.length; i++) {
+      if (i == 2 || i == 5 || i == 7) {
+        buffer.write(' ');
+      }
+      buffer.write(digits[i]);
+    }
+
+    final formatted = buffer.toString();
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
     );
   }
 }

@@ -24,7 +24,7 @@ class ApiClient {
         baseUrl: ApiConfig.baseUrl,
         connectTimeout: ApiConfig.connectTimeout,
         receiveTimeout: ApiConfig.receiveTimeout,
-        sendTimeout: ApiConfig.sendTimeout,
+        sendTimeout: kIsWeb ? null : ApiConfig.sendTimeout,
         headers: ApiConfig.defaultHeaders,
         responseType: ResponseType.json,
       ),

@@ -61,7 +61,7 @@ class ApiConfig {
   static Map<String, String> get defaultHeaders => {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'X-Client-Platform': defaultTargetPlatform.name,
+        'X-Client-Platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
       };
 }
 
